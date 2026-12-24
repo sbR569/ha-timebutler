@@ -10,7 +10,7 @@ import math
 import re
 from typing import Any
 
-from .const import HOLIDAY_REGION
+from .const import COMPANY_FREE_DAYS, HOLIDAY_REGION
 
 CLOCK_STATES = ("idle", "running", "paused", "waiting")
 CLOCKED_IN_STATES = ("running", "paused")
@@ -268,9 +268,14 @@ def _approved_on(requests: list[dict[str, Any]], day: date) -> list[dict[str, An
     ]
 
 
+def company_free(day: date) -> bool:
+    """Whether the company is closed on day without it being a public holiday."""
+    return (day.month, day.day) in COMPANY_FREE_DAYS
+
+
 def day_absences(requests: list[dict[str, Any]], day: date) -> DayAbsences:
-    """Combine the approved requests covering day."""
-    fraction = 0.0
+    """Combine the approved requests covering day; a company day off is a full day off."""
+    fraction = 1.0 if company_free(day) else 0.0
     reduction = False
     gain_hours = 0.0
     for request in _approved_on(requests, day):
@@ -442,7 +447,7 @@ def day_absence_kinds(
     types: dict[str, str],
     feiertage: frozenset[date],
 ) -> dict[str, dict[str, Any]]:
-    """Why a day is not an ordinary working day: public holiday or approved absence.
+    """Why a day is not an ordinary working day: public holiday, company day off or approved absence.
 
     Overtime worked (UEB) is no absence. A full-day request wins over a half-day one.
     """
@@ -450,6 +455,9 @@ def day_absence_kinds(
     for day in days:
         if day in feiertage:
             kinds[day.isoformat()] = {"art": "Feiertag", "halbtags": False}
+            continue
+        if company_free(day):
+            kinds[day.isoformat()] = {"art": "Betriebsfrei", "halbtags": False}
             continue
         covering = [
             request for request in _approved_on(requests, day) if request.get("type") != OVERTIME_GAIN
@@ -471,8 +479,8 @@ def next_free_day(
 ) -> tuple[str, str] | None:
     """First day from tomorrow on within 60 days that is free, and why.
 
-    Free is a public holiday, a full-day absence (no overtime, no half day) or a
-    weekend, in that order of precedence.
+    Free is a public holiday, a company day off, a full-day absence (no overtime,
+    no half day) or a weekend, in that order of precedence.
     """
     days = [today + timedelta(days=i) for i in range(1, 61)]
     kinds = day_absence_kinds(days, requests, types, feiertage)
