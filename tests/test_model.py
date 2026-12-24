@@ -710,12 +710,21 @@ def test_day_targets_past_absence_follows_effective_target():
     assert result["2026-10-21"] == 468
 
 
+def test_day_targets_company_day_off_is_zero_today_and_later():
+    targets = {"2026-12-17": 480, "2026-12-24": 480}  # Timebutler reports the full target
+    days = week_days(date(2026, 12, 21))
+
+    assert day_targets(days, date(2026, 12, 24), targets, [], F26)["2026-12-24"] == 0
+    assert day_targets(days, date(2026, 12, 26), targets, [], F26)["2026-12-24"] == 0
+
+
 def test_day_targets_future_holiday_is_zero():
     targets = {"2026-12-18": 468, "2026-12-21": 468}
     days = week_days(date(2026, 12, 21))
 
     result = day_targets(days, date(2026, 12, 21), targets, [], F26)
-    assert result["2026-12-24"] == 468
+    assert result["2026-12-23"] == 468
+    assert result["2026-12-24"] == 0  # company day off
     assert result["2026-12-25"] == 0  # Friday norm 468 exists: only the holiday makes it 0
     assert day_targets(days, date(2026, 12, 21), targets, [], frozenset())["2026-12-25"] == 468
 
@@ -733,6 +742,7 @@ def test_day_absence_kinds():
 
     kinds = day_absence_kinds(week_days(date(2026, 12, 21)), [], WEEK_TYPES, F26)
     assert kinds == {
+        "2026-12-24": {"art": "Betriebsfrei", "halbtags": False},
         "2026-12-25": {"art": "Feiertag", "halbtags": False},
         "2026-12-26": {"art": "Feiertag", "halbtags": False},
     }
@@ -756,11 +766,12 @@ def test_day_absence_kinds_half_day_range_and_unknown_type():
 
 
 def test_day_absence_kinds_holiday_beats_absence():
-    requests = [absence_dto("URL", "2026-12-24", "2026-12-28")]
+    requests = [absence_dto("URL", "2026-12-23", "2026-12-28")]
 
     kinds = day_absence_kinds(week_days(date(2026, 12, 21)), requests, WEEK_TYPES, F26)
 
-    assert kinds["2026-12-24"]["art"] == "Jahresurlaub"
+    assert kinds["2026-12-23"]["art"] == "Jahresurlaub"
+    assert kinds["2026-12-24"]["art"] == "Betriebsfrei"
     assert kinds["2026-12-25"] == {"art": "Feiertag", "halbtags": False}
     assert kinds["2026-12-26"] == {"art": "Feiertag", "halbtags": False}
 
@@ -770,7 +781,8 @@ def test_day_absence_kinds_holiday_beats_absence():
     [
         (date(2026, 10, 22), [], ("2026-10-24", "Wochenende")),
         (date(2026, 10, 30), [], ("2026-10-31", "Feiertag")),  # Saturday and holiday: holiday wins
-        (date(2026, 12, 23), [], ("2026-12-25", "Feiertag")),
+        (date(2026, 12, 23), [], ("2026-12-24", "Betriebsfrei")),
+        (date(2026, 12, 24), [], ("2026-12-25", "Feiertag")),
         (date(2026, 10, 22), [absence_dto("URL", "2026-10-23")], ("2026-10-23", "Jahresurlaub")),
         (date(2026, 10, 22), [absence_dto("URL", "2026-10-23", half_day="morning")], ("2026-10-24", "Wochenende")),
         (date(2026, 10, 22), [absence_dto("UEB", "2026-10-23", hours=2)], ("2026-10-24", "Wochenende")),

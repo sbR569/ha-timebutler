@@ -177,18 +177,25 @@ async def test_last_week_in_december_has_its_holidays(hass, aioclient_mock, hass
 
     attributes = hass.states.get(ENTITY).attributes
     holiday = {"art": "Feiertag", "halbtags": False}
-    assert attributes["vorwoche"]["abwesend"] == {"2025-12-25": holiday, "2025-12-26": holiday}
+    assert attributes["vorwoche"]["abwesend"] == {
+        "2025-12-24": {"art": "Betriebsfrei", "halbtags": False},
+        "2025-12-25": holiday,
+        "2025-12-26": holiday,
+    }
     assert attributes["vorwoche"]["soll"] == {
         "2025-12-22": 468,
         "2025-12-23": 468,
-        "2025-12-24": 468,
+        "2025-12-24": 0,
         "2025-12-25": 0,
         "2025-12-26": 0,
         "2025-12-27": 0,
         "2025-12-28": 0,
     }
     # Today is New Year's Day.
-    assert attributes["abwesend"] == {"2026-01-01": holiday}
+    assert attributes["abwesend"] == {
+        "2025-12-31": {"art": "Betriebsfrei", "halbtags": False},
+        "2026-01-01": holiday,
+    }
 
 
 async def test_holidays_are_built_once_per_year(hass, aioclient_mock, frozen_now):

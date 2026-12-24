@@ -3,7 +3,7 @@
 from datetime import timedelta
 
 DOMAIN = "timebutler"
-VERSION = "0.4.1"
+VERSION = "0.4.2"
 
 API_BASE = "https://app.timebutler.com/api/v2"
 # Timebutler drops TLS connections that carry curl's default User-Agent.
@@ -22,3 +22,5 @@ OPT_AS_OF = "as_of"
 
 # Public holidays of the user's region: holidays.country_holidays(country, subdiv=...).
 HOLIDAY_REGION = ("DE", "SH")
+# Days off every year (month, day) that are no public holidays: Timebutler still reports a target.
+COMPANY_FREE_DAYS = ((12, 24), (12, 31))

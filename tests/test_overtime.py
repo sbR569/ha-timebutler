@@ -170,6 +170,22 @@ async def test_today_target_follows_the_absence_rules(hass):
     assert ledger.today_target(tuesday, 0, [absence_dto("AUA", "2026-10-13", hours=8)]) == 450
 
 
+async def test_company_day_off_costs_nothing(hass):
+    ledger = await _ledger(hass, 60, date(2026, 12, 23))
+    ledger.record_target(date(2026, 12, 17), 480)
+    ledger.record_target(date(2026, 12, 24), 480)  # Timebutler reports the full target
+    ledger.record_target(date(2026, 12, 25), 0)
+    christmas_eve = date(2026, 12, 24)
+    vacation = [absence_dto("URL", "2026-12-28", "2026-12-31")]
+
+    assert ledger.today_target(christmas_eve, 480, []) == 0
+    assert ledger.today_target(date(2026, 12, 31), 480, vacation) == 0
+    assert ledger.today_difference(christmas_eve, 0, 480, []) == 0
+    assert ledger.balance(date(2026, 12, 25), [], []) == (60, [])
+    # Work on such a day is all overtime.
+    assert ledger.balance(date(2026, 12, 25), [entry_dto("2026-12-24", 90)], []) == (150, [])
+
+
 async def test_remove_deletes_the_store(hass, hass_storage):
     _stored(hass_storage, targets={})
 
